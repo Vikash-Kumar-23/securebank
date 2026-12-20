@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: securebank
+      POSTGRES_PASSWORD: securebank
+      POSTGRES_DB: securebank
+    ports: ["5432:5432"]
+    volumes: ["securebank_pgdata:/var/lib/postgresql/data", "./server/src/db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securebank -d securebank"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  server:
+    build: ./server
+    environment:
+      DATABASE_URL: postgres://securebank:securebank@postgres:5432/securebank
+      JWT_ACCESS_SECRET: local-access-secret-change-me
+      JWT_REFRESH_SECRET: local-refresh-secret-change-me
+      PORT: 4000
+      CLIENT_URL: http://localhost:5173
+      FRAUD_TRANSFER_THRESHOLD: 5000
+      FRAUD_TRANSFERS_PER_MINUTE: 5
+    ports: ["4001:4000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+  client:
+    build: ./client
+    environment:
+      API_PROXY_TARGET: http://server:4000
+    ports: ["5173:5173"]
+    depends_on: [server]
+volumes:
+  securebank_pgdata:

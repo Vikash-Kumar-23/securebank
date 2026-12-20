@@ -1,0 +1,10 @@
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
+import { config } from './config';
+import { AuthUser } from './types';
+export const hashPassword = (p: string) => bcrypt.hash(p, 12);
+export const comparePassword = (p: string, h: string) => bcrypt.compare(p, h);
+export const signAccess = (u: AuthUser) => jwt.sign(u, config.accessSecret, { expiresIn: config.accessTtl as any });
+export const signRefresh = (u: Pick<AuthUser,'id'>) => jwt.sign(u, config.refreshSecret, { expiresIn: config.refreshTtl as any });
+export const verifyAccess = (token: string) => jwt.verify(token, config.accessSecret) as AuthUser;
+export const verifyRefresh = (token: string) => jwt.verify(token, config.refreshSecret) as Pick<AuthUser, 'id'>;

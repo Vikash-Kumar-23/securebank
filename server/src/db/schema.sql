@@ -1,0 +1,13 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE TYPE user_role AS ENUM ('customer','admin');
+CREATE TYPE account_type AS ENUM ('checking','savings');
+CREATE TYPE ledger_type AS ENUM ('deposit','withdrawal','transfer_debit','transfer_credit');
+CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role user_role NOT NULL DEFAULT 'customer', created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE accounts (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id), type account_type NOT NULL, balance NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (balance >= 0), is_frozen BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(user_id,type));
+CREATE TABLE transactions (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), account_id UUID NOT NULL REFERENCES accounts(id), transfer_id UUID, type ledger_type NOT NULL, amount NUMERIC(14,2) NOT NULL CHECK (amount > 0), category TEXT NOT NULL DEFAULT 'transfer', description TEXT, resulting_balance NUMERIC(14,2) NOT NULL CHECK (resulting_balance >= 0), created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX transactions_account_time ON transactions(account_id, created_at DESC);
+CREATE TABLE transfer_requests (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id), idempotency_key TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('processing','completed')), response JSONB, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(user_id,idempotency_key));
+CREATE INDEX transfer_requests_created ON transfer_requests(created_at);
+CREATE TABLE fraud_flags (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), transfer_id UUID, account_id UUID NOT NULL REFERENCES accounts(id), reason TEXT NOT NULL, severity TEXT NOT NULL DEFAULT 'medium', resolved BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE OR REPLACE FUNCTION forbid_ledger_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'transactions ledger is append-only'; END; $$;
+CREATE TRIGGER transactions_immutable BEFORE UPDATE OR DELETE ON transactions FOR EACH ROW EXECUTE FUNCTION forbid_ledger_mutation();

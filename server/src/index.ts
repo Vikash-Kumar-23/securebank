@@ -1,0 +1,2 @@
+import express from 'express'; import cors from 'cors'; import { config } from './config'; import { router } from './routes';
+const app=express();app.use(cors({origin:config.clientUrl}));app.use(express.json());app.get('/health',(_req,res)=>res.json({ok:true,service:'SecureBank API'}));app.use('/api',router);app.use((err:any,_req:express.Request,res:express.Response,_next:express.NextFunction)=>res.status(err.status||500).json({error:err.message||'Internal server error'}));app.listen(config.port,()=>console.log(`SecureBank API listening on ${config.port}`));

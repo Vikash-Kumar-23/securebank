@@ -1,0 +1,13 @@
+{
+  "name": "securebank",
+  "private": true,
+  "workspaces": ["server", "client"],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
+    "build": "npm run build --workspace server && npm run build --workspace client",
+    "test": "npm test --workspace server",
+    "db:up": "docker compose up -d postgres",
+    "docker:up": "docker compose up --build"
+  },
+  "devDependencies": { "concurrently": "^9.1.0" }
+}

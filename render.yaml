@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: securebank-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: FRAUD_TRANSFER_THRESHOLD
+        value: "5000"
+      - key: FRAUD_TRANSFERS_PER_MINUTE
+        value: "5"
