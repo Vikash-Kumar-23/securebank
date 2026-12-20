@@ -4,7 +4,9 @@ import './styles.css';
 
 const api = async (path: string, options: RequestInit = {}) => {
   const token = localStorage.getItem('securebank_access');
-  const apiBase = import.meta.env.VITE_API_URL || '/api';
+  // Use the deployed API when Vercel has not been configured with an env var yet.
+  // Local development can still override this with VITE_API_URL or use the Vite proxy.
+  const apiBase = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://securebank-tp4k.onrender.com/api' : '/api');
   const response = await fetch(`${apiBase}${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) } });
   const data = await response.json();
   if (response.status === 401 && token) { localStorage.removeItem('securebank_access'); localStorage.removeItem('securebank_user'); window.location.reload(); }
